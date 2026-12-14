@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Super Delse 24 Adventsupdate</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0c1230">
@@ -374,7 +374,8 @@ body.noact #act{display:none!important}
 body.phone #card .keys{display:none}
 body.phone #hudL{transform:scale(.74);transform-origin:top left}
 /* kompakter auf kleinen Bildschirmen */
-body.phone #card{width:min(680px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+body.phone #card{width:min(680px,100%);margin:auto}
+body.phone #cardWrap{padding:14px 12px}
 @media (max-height:500px){
   #card .c-title{font-size:22px}#card .c-text{font-size:13px;margin:4px 0}#card .c-body{padding:12px 18px 14px}#card .c-band{height:34px}
   #dialog{bottom:8px}
@@ -384,6 +385,22 @@ body.phone #card{width:min(680px,100%);max-height:calc(100vh - 24px);max-height:
 }
 #cardWrap.top{place-items:start center;align-items:start}
 body.phone .skipbtn kbd{display:none}
+
+/* kein Zoomen / Markieren am iPhone */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+body.phone,body.phone *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.phone #app,body.phone canvas{touch-action:none}
+body.phone #cardWrap,body.phone #card{touch-action:pan-y}
+body.phone.busy #joy,body.phone.busy #act,body.phone.busy #pads{opacity:0!important;pointer-events:none!important;transition:opacity .2s}
+
+@media (max-height:500px){
+  .c-num{width:34px;height:34px;font-size:16px;bottom:-1px;left:16px;border-width:2.5px}
+  body.phone .anrow canvas.anprev{width:120px;height:90px}
+  body.phone .anrow small{font-size:11px}
+  body.phone #credits .cr-skip{right:12px;bottom:6px;font-size:11px}
+  body.phone #dialog{padding:16px 18px 12px;width:min(640px,calc(100% - 120px))}
+  body.phone #dialog .txt{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -836,7 +853,7 @@ function canSkip(){if(going||Card.open)return false;if(scene&&scene.canSkip&&sce
 function doSkip(){if(!canSkip())return;if(scene&&scene.canSkip&&scene.canSkip()){scene.skip();return}Dialog.skipAll()}
 $('skipBtn').addEventListener('click',e=>{e.stopPropagation();doSkip()});
 addEventListener('keydown',e=>{if(e.code==='KeyX'&&!e.repeat)doSkip()});
-function updateSkipBtn(){const b=$('skipBtn'),on=canSkip()&&$('cas').hidden&&$('title').hidden;if(b.hidden===on)b.hidden=!on}
+function updateSkipBtn(){const b=$('skipBtn'),on=canSkip()&&$('cas').hidden&&$('title').hidden;if(b.hidden===on)b.hidden=!on;const busy=Dialog.open||Card.open||on;if(document.body.classList.contains('busy')!==busy)document.body.classList.toggle('busy',busy)}
 
 /* ---------- Testmodus: Kapitel wählen ---------- */
 (()=>{let buf='';addEventListener('keydown',e=>{if(e.key.length!==1)return;buf=(buf+e.key.toLowerCase()).slice(-8);if(buf.endsWith('miro')&&!DEV){DEV=true;try{localStorage.setItem('sd24-dev','1')}catch(err){}toast('Testmodus aktiviert',2400)}})})();
@@ -2105,7 +2122,7 @@ class HouseScene{
   async outro(){Sound.stopMusic();Sound.sfx('success');for(const a of [this.d,this.m]){a.work=null}toast('Garten winterfest! ❄',2200);
     const hd=this.heidi;hd.gone=false;hd.x=490;hd.y=290;Sound.sfx('door');const tx=Math.max(this.d.x,this.m.x)+64,ty=(this.d.y+this.m.y)/2;this.scripts.push({a:hd,x:tx,y:ty,then:()=>{hd.dir='left'}});await new Promise(r=>setTimeout(r,2600));
     Dialog.show([{who:'heidi',text:'Ach, ihr seid Gold wert! Was würde ich nur ohne euch machen?'},{who:'her',text:'Gern geschehen, Mami!'},{who:'him',text:'Der Gartenzwerg hatte übrigens Schnee auf der Mütze. Ich habe ihn gerettet.'},{who:'heidi',text:'Natürlich hast du das. Kommt her, ihr zwei!'}],()=>{this.heidi.dir='down';this.d.dir=this.m.dir='down';for(let i=0;i<10;i++)setTimeout(()=>{if(scene===this&&this.fx)this.fx.add&&this.fx.add({x:this.heidi.x+(Math.random()-.5)*30,y:this.heidi.y-60,vx:(Math.random()-.5)*40,vy:-40-Math.random()*30,life:1.4,size:8,color:pick(['#ff6f96','#ff9ec0']),kind:'heart'})},i*160);
-      setTimeout(()=>levelComplete(this.lv,{top:true,title:'Winter is Coming – geschafft!',text:`Mit ${Math.ceil(this.time)} Sekunden Vorsprung ist der Garten winterfest. Heidi ist stolz – und der Gartenzwerg trocken.`}),2600)})}
+      setTimeout(()=>levelComplete(this.lv,{top:!PHONE,title:'Winter is Coming – geschafft!',text:`Mit ${Math.ceil(this.time)} Sekunden Vorsprung ist der Garten winterfest. Heidi ist stolz – und der Gartenzwerg trocken.`}),2600)})}
   fail(){this.state='lost';for(const a of [this.d,this.m])a.work=null;levelFail(this.lv,'Zu spät!','Der Schnee war schneller. Noch nicht alles ist winterfest – aber Heidi glaubt an euch. Nochmal?',()=>new HouseScene())}
   update(dt,t){const bl=blockedUI(),S=this.state;
     for(let i=this.scripts.length-1;i>=0;i--){const s=this.scripts[i];if(walkTo(s.a,s.x,s.y,dt,120)){this.scripts.splice(i,1);s.then&&s.then()}}
@@ -2808,7 +2825,7 @@ if(['rally','serve','pointEnd'].includes(this.state)){ctx.save();ctx.setTransfor
     const dw=fw*2,dh=fh*2,ax=vx,ay=vy-fh,AH=Math.min(fh*.7,ay*1.1);g.fillStyle='#2a2238';g.beginPath();g.moveTo(vx-fw*1.18,vy+fh);g.lineTo(vx-fw*1.18,ay);g.quadraticCurveTo(vx,ay-AH,vx+fw*1.18,ay);g.lineTo(vx+fw*1.18,vy+fh);g.lineTo(vx+fw,vy+fh);g.lineTo(vx+fw,ay);g.quadraticCurveTo(vx,ay-AH*.64,vx-fw,ay);g.lineTo(vx-fw,vy+fh);g.closePath();g.fill();g.strokeStyle='#e0b84e';g.lineWidth=3;g.stroke();
     const NB=26;for(let i=0;i<=NB;i++){const u=i/NB,x=lerp(vx-fw*1.09,vx+fw*1.09,u),y=ay-(1-(2*u-1)**2)*AH*.41+2,on=((i+Math.floor(t*8))%3)===0;g.fillStyle=on?'#fff3b0':'#6a5a3a';circ(g,x,y,Math.max(2,fw*.025));g.fill();if(on)glow(g,x,y,fw*.12,'rgba(255,220,120,.35)')}
     for(const sd of [-1,1])for(let i=0;i<8;i++){const y=lerp(ay+8,vy+fh-8,i/7),on=((i+Math.floor(t*8))%3)===0;g.fillStyle=on?'#fff3b0':'#6a5a3a';circ(g,vx+sd*fw*1.09,y,Math.max(2,fw*.025));g.fill();if(on)glow(g,vx+sd*fw*1.09,y,fw*.1,'rgba(255,220,120,.3)')}
-    {const fs=Math.round(Math.min(fh*.2,AH*.34));g.font=`900 ${fs}px Bungee, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.save();g.shadowColor='rgba(255,200,90,.9)';g.shadowBlur=fs*.6;g.fillStyle='#ffd36b';g.fillText('ARENA',vx,ay-AH*.2);g.restore();g.lineWidth=2;g.strokeStyle='#7a4a10';g.strokeText('ARENA',vx,ay-AH*.2)}
+    {const fs=Math.round(Math.max(16,Math.min(fh*.2,AH*.34)));g.font=`900 ${fs}px Bungee, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.save();g.shadowColor='rgba(255,200,90,.9)';g.shadowBlur=fs*.6;g.fillStyle='#ffd36b';g.fillText('ARENA',vx,ay-AH*.2);g.restore();g.lineWidth=2;g.strokeStyle='#7a4a10';g.strokeText('ARENA',vx,ay-AH*.2)}
     // Tür (zweiflügelig, Nieten, Wappen) + Licht dahinter
     g.fillStyle='#fff6d0';g.fillRect(vx-fw,vy-fh,dw,dh);
     const half=fw*(1-op);for(const sd of [-1,1]){const x0=sd<0?vx-fw:vx+fw-half;const dg=g.createLinearGradient(x0,0,x0+half,0);dg.addColorStop(0,'#4a3226');dg.addColorStop(1,'#2e1e16');g.fillStyle=dg;g.fillRect(x0,vy-fh,half,dh);g.strokeStyle='#c9a24a';g.lineWidth=3;g.strokeRect(x0,vy-fh,half,dh);
@@ -2863,7 +2880,7 @@ class CreditsScene{
   draw(t){ctx.setTransform(DPR,0,0,DPR,0,0);const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#070a1e');gr.addColorStop(1,'#1d2654');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
     for(const s of this.stars){ctx.globalAlpha=.3+.7*Math.abs(Math.sin(t*.7+s.p));ctx.fillStyle='#fff';circ(ctx,s.x*W,s.y*H,s.s);ctx.fill()}ctx.globalAlpha=1;
     ctx.fillStyle='#34416f';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,H*.88);for(let x=0;x<=W;x+=W/12)ctx.lineTo(x,H*.88-Math.abs(Math.sin(x*.005))*H*.06);ctx.lineTo(W,H);ctx.fill();
-    ctx.save();ctx.translate(W*.86,H*.9);ctx.scale(.36,.36);drawBigTree(ctx,0,0,t,true);ctx.restore();ctx.save();ctx.translate(W*.86,H*.93);drawGift(ctx,0,0,t,.7);ctx.restore();
+    {const tx=PHONE?W-60:W*.86,ts=PHONE?.24:.36;ctx.save();ctx.translate(tx,H*.9);ctx.scale(ts,ts);drawBigTree(ctx,0,0,t,true);ctx.restore();ctx.save();ctx.translate(tx,H*.93);drawGift(ctx,0,0,t,PHONE?.5:.7);ctx.restore()}
     Snow.draw(t,.5,.15)}
 }
 
@@ -2905,6 +2922,12 @@ hookUpd(PadelScene,function(){Pads.use('padel',[],{nojoy:1,noact:1})});
     for(const [s,nm,col,bx] of [['L','Delia','#ff6f96',W*.1],['R','Miro','#6fb6ff',W*.9]]){const j=tj[s],cx=j?j.ox:bx,cy=j?j.oy:H*.62;ctx.globalAlpha=j?.9:.5;ctx.fillStyle='rgba(255,255,255,.16)';ctx.strokeStyle=col;ctx.lineWidth=3;circ(ctx,cx,cy,46);ctx.fill();ctx.stroke();ctx.fillStyle=col;circ(ctx,cx+(j?j.dx:0),cy+(j?j.dy:0),19);ctx.fill();ctx.globalAlpha=1;
       ctx.font='800 12px Nunito, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.55)';const lab=j||s==='L'?nm:nm+' · Auto';ctx.strokeText(lab,cx,cy-60);ctx.fillStyle='#fff';ctx.fillText(lab,cx,cy-60)}}}
 
+
+// iOS: Pinch- und Doppeltipp-Zoom unterbinden
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+{let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<350&&!(e.target.closest&&e.target.closest('input,textarea,select,button,a,label,#dialog,.pad,#card')))e.preventDefault();lastT=n},{passive:false})}
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 /* ---------- Start ---------- */
 $('tNew').onclick=()=>{Sound.init();Sound.resume();startNewGame()};
 $('tCont').onclick=()=>{Sound.init();Sound.resume();continueGame()};
